@@ -644,4 +644,100 @@ var _ = Describe("Auth", func() {
 			Expect(unwrapped).To(BeIdenticalTo(w))
 		})
 	})
+
+	Describe("LDAP Login", func() {
+		var ds model.DataStore
+
+		BeforeEach(func() {
+			ds = persistence.New(db.Db())
+		})
+
+		It("validateLoginLDAP returns nil if Host is not configured", func() {
+			conf.Update(func(c *conf.Options) { c.LDAP.Host = "" })
+			u, err := validateLoginLDAP(ctx, ds.User(), "user", "pass")
+			Expect(err).To(BeNil())
+			Expect(u).To(BeNil())
+		})
+
+		It("validateLoginLDAP returns nil if connection fails", func() {
+			conf.Update(func(c *conf.Options) { c.LDAP.Host = "ldap://invalid-host:389" })
+			u, err := validateLoginLDAP(ctx, ds.User(), "user", "pass")
+			Expect(err).To(BeNil())
+			Expect(u).To(BeNil())
+		})
+
+		It("ValidateLogin proceeds to DB auth if LDAP is not configured", func() {
+			conf.Update(func(c *conf.Options) { c.LDAP.Host = "" })
+			userRepo := ds.User()
+			_ = userRepo.Put(ctx, &model.User{ID: "1", UserName: "user", NewPassword: "password", Name: "User"})
+
+			u, err := ValidateLogin(ctx, userRepo, "user", "password")
+			Expect(err).To(BeNil())
+			Expect(u).ToNot(BeNil())
+			Expect(u.UserName).To(Equal("user"))
+		})
+
+		It("ValidateLogin proceeds to DB auth if LDAP fails", func() {
+			conf.Update(func(c *conf.Options) { c.LDAP.Host = "ldap://invalid-host:389" })
+			userRepo := ds.User()
+			_ = userRepo.Put(ctx, &model.User{ID: "1", UserName: "user", NewPassword: "password", Name: "User"})
+
+			u, err := ValidateLogin(ctx, userRepo, "user", "password")
+			Expect(err).To(BeNil())
+			Expect(u).ToNot(BeNil())
+			Expect(u.UserName).To(Equal("user"))
+		})
+
+		// Defense-in-depth against the empty-password authentication bypass.
+		// LDAP users have an empty `password` column (cleared by
+		// ClearPassword on every login), so without these guards the local
+		// fallback could accept an empty supplied password as a match
+		// against the empty stored value during any LDAP outage.
+		Context("empty-password floor", func() {
+			It("rejects an empty password outright", func() {
+				conf.Update(func(c *conf.Options) { c.LDAP.Host = "" })
+				userRepo := ds.User()
+				_ = userRepo.Put(ctx, &model.User{ID: "1", UserName: "user", NewPassword: "password", Name: "User"})
+
+				u, err := ValidateLogin(ctx, userRepo, "user", "")
+				Expect(err).To(BeNil())
+				Expect(u).To(BeNil())
+			})
+
+			It("rejects an LDAP-backed user via local fallback when LDAP is down", func() {
+				conf.Update(func(c *conf.Options) { c.LDAP.Host = "ldap://invalid-host:389" })
+				userRepo := ds.User()
+				_ = userRepo.Put(ctx, &model.User{
+					ID:       "ldap-1",
+					UserName: "ldapper",
+					Name:     "Ldapper",
+					AuthType: model.AuthTypeLDAP,
+				})
+				_ = userRepo.ClearPassword(ctx, "ldap-1")
+
+				u, err := ValidateLogin(ctx, userRepo, "ldapper", "")
+				Expect(err).To(BeNil())
+				Expect(u).To(BeNil())
+
+				u, err = ValidateLogin(ctx, userRepo, "ldapper", "any-non-empty-password")
+				Expect(err).To(BeNil())
+				Expect(u).To(BeNil())
+			})
+
+			It("rejects when the stored password is empty (mid-migration row)", func() {
+				conf.Update(func(c *conf.Options) { c.LDAP.Host = "" })
+				userRepo := ds.User()
+				_ = userRepo.Put(ctx, &model.User{
+					ID:       "stale-1",
+					UserName: "staleuser",
+					Name:     "Stale",
+				})
+				_ = userRepo.ClearPassword(ctx, "stale-1")
+
+				u, err := ValidateLogin(ctx, userRepo, "staleuser", "anything")
+				Expect(err).To(BeNil())
+				Expect(u).To(BeNil())
+			})
+		})
+	})
 })

@@ -7,12 +7,21 @@ import (
 	"github.com/deluan/rest"
 )
 
+// AuthType values for User.AuthType. Drives password-storage and
+// /rest-auth policy: LDAP-backed users do not have a persisted password
+// and may only authenticate to the Subsonic API via app passwords.
+const (
+	AuthTypeLocal = "local"
+	AuthTypeLDAP  = "ldap"
+)
+
 type User struct {
 	ID           string     `db:"id" json:"id"`
 	UserName     string     `db:"user_name" json:"userName"`
 	Name         string     `db:"name" json:"name"`
 	Email        string     `db:"email" json:"email"`
 	IsAdmin      bool       `db:"is_admin" json:"isAdmin"`
+	AuthType     string     `db:"auth_type" json:"authType"`
 	LastLoginAt  *time.Time `db:"last_login_at" json:"lastLoginAt"`
 	LastAccessAt *time.Time `db:"last_access_at" json:"lastAccessAt"`
 	CreatedAt    time.Time  `db:"created_at,noupdate" json:"createdAt"`
@@ -46,6 +55,13 @@ func (u User) HasLibraryAccess(libraryID int) bool {
 	return false
 }
 
+// IsLDAP reports whether the user is authenticated against the configured
+// LDAP directory. LDAP-backed users have no persisted password and must use
+// app passwords for the Subsonic API.
+func (u User) IsLDAP() bool {
+	return u.AuthType == AuthTypeLDAP
+}
+
 type Users []User
 
 type UserRepository interface {
@@ -62,6 +78,10 @@ type UserRepository interface {
 	FindByUsername(ctx context.Context, username string) (*User, error)
 	// FindByUsernameWithPassword is the same as above, but also returns the decrypted password
 	FindByUsernameWithPassword(ctx context.Context, username string) (*User, error)
+	// ClearPassword removes any persisted password from the user record. Used
+	// when promoting a user to LDAP-backed: their directory password must
+	// not remain reversibly-encrypted in the DB.
+	ClearPassword(ctx context.Context, id string) error
 
 	// Library association methods
 	GetUserLibraries(ctx context.Context, userID string) (Libraries, error)

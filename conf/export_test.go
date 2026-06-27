@@ -20,6 +20,10 @@ var ValidateByteSize = validateByteSize
 
 var ValidatePlaylistsPath = (*Options).validatePlaylistsPath
 
+// ValidateLDAPAdminFilter runs the LDAP AdminFilter validator against the
+// current configuration.
+var ValidateLDAPAdminFilter = func() error { return current.Load().validateLDAPAdminFilter() }
+
 func SetRuntimeInfoForTest(goos string, euid int) func() {
 	oldGOOS := currentGOOS
 	oldEUID := getEUID
