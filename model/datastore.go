@@ -44,6 +44,7 @@ type DataStore interface {
 	Property() PropertyRepository
 	User() UserRepository
 	UserProps() UserPropsRepository
+	AppPassword() AppPasswordRepository
 	ScrobbleBuffer() ScrobbleBufferRepository
 	Scrobble() ScrobbleRepository
 	Plugin() PluginRepository
