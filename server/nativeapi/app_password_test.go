@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 
+	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/core/auth"
 	"github.com/navidrome/navidrome/db"
@@ -26,6 +27,7 @@ var _ = Describe("App Password API", func() {
 
 	BeforeEach(func() {
 		DeferCleanup(configtest.SetupConfig())
+		conf.Update(func(c *conf.Options) { c.EnableSharing = false })
 		ctx = GinkgoT().Context()
 		ds = persistence.New(db.Db())
 		auth.Init(ctx, ds)
