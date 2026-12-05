@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/navidrome/navidrome/conf"
-	"github.com/navidrome/navidrome/conf/configtest"
 	"github.com/navidrome/navidrome/core/auth"
 	"github.com/navidrome/navidrome/db"
 	"github.com/navidrome/navidrome/model"
@@ -26,7 +25,6 @@ var _ = Describe("App Password API", func() {
 	var adminUser, ownerUser, otherUser model.User
 
 	BeforeEach(func() {
-		DeferCleanup(configtest.SetupConfig())
 		conf.Update(func(c *conf.Options) { c.EnableSharing = false })
 		ctx = GinkgoT().Context()
 		ds = persistence.New(db.Db())

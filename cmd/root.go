@@ -333,8 +333,8 @@ func scheduleDBAnalyzer(ctx context.Context) func() error {
 // are flagged disabled) in the configured directory.
 func scheduleLDAPLivenessCheck(ctx context.Context) func() error {
 	return func() error {
-		schedule := conf.Server.LDAP.LivenessSchedule
-		if schedule == "" || conf.Server.LDAP.Host == "" {
+		schedule := conf.Server().LDAP.LivenessSchedule
+		if schedule == "" || conf.Server().LDAP.Host == "" {
 			log.Info(ctx, "LDAP liveness check is DISABLED")
 			return nil
 		}

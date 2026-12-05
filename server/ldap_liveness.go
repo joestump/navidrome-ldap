@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/Masterminds/squirrel"
 	"github.com/go-ldap/ldap"
 	"github.com/navidrome/navidrome/conf"
+	"github.com/navidrome/navidrome/db/sqlb"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
 )
@@ -48,7 +48,7 @@ func LDAPLivenessCheck(ctx context.Context, ds model.DataStore) {
 	// (just-after-rollout, mostly-local installs that enabled the feature
 	// speculatively, etc.).
 	users, err := ds.User().GetAll(ctx, model.QueryOptions{
-		Filters: squirrel.Eq{"auth_type": model.AuthTypeLDAP},
+		Filters: sqlb.Eq{"auth_type": model.AuthTypeLDAP},
 	})
 	if err != nil {
 		log.Error(ctx, "LDAP liveness: failed to load LDAP users", err)

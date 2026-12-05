@@ -5,9 +5,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/Masterminds/squirrel"
 	"github.com/navidrome/navidrome/conf"
 	"github.com/navidrome/navidrome/db"
+	"github.com/navidrome/navidrome/db/sqlb"
 	"github.com/navidrome/navidrome/log"
 	"github.com/navidrome/navidrome/model"
 	"github.com/navidrome/navidrome/persistence"
@@ -58,7 +58,7 @@ var _ = Describe("LDAP liveness check", func() {
 	// the production query in LDAPLivenessCheck.
 	loadLDAPUsers := func() model.Users {
 		out, err := users.GetAll(ctx, model.QueryOptions{
-			Filters: squirrel.Eq{"auth_type": model.AuthTypeLDAP},
+			Filters: sqlb.Eq{"auth_type": model.AuthTypeLDAP},
 		})
 		Expect(err).ToNot(HaveOccurred())
 		return out
