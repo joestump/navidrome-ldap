@@ -10,8 +10,8 @@ import (
 
 // adminCheckEnabled reports whether the operator has configured an
 // LDAP-driven admin policy. When this returns false, the login flow
-// and the liveness sweep leave IsAdmin alone — the value persisted in
-// the user table is authoritative.
+// leaves IsAdmin alone — the value persisted in the user table is
+// authoritative.
 func adminCheckEnabled() bool {
 	return conf.Server().LDAP.AdminGroup != "" || conf.Server().LDAP.AdminFilter != ""
 }

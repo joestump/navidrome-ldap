@@ -288,6 +288,12 @@ func (r *userRepository) Update(ctx context.Context, id string, entity model.Use
 	}
 	u.AuthType = existing.AuthType
 
+	// LDAP users authenticate against the directory: a local password set
+	// here would be accepted at /rest until the next directory login.
+	if existing.IsLDAP() && u.NewPassword != "" {
+		return &rest.ValidationError{Errors: map[string]string{"password": "resources.user.validation.ldapPasswordImmutable"}}
+	}
+
 	// Decrypt the user's existing password before validating. This is required otherwise the existing password entered by the user will never match.
 	if err := r.decryptPassword(ctx, usr); err != nil {
 		return err
