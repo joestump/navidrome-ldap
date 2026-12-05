@@ -851,6 +851,37 @@ var _ = Describe("Middlewares", func() {
 			})
 		})
 
+		// LDAP-backed users have an empty stored password (ClearPassword on
+		// every login). Both guards below must keep "" from ever becoming a
+		// valid credential at /rest.
+		Context("Empty stored password", func() {
+			var ldapUsr *model.User
+
+			BeforeEach(func() {
+				Expect(ds.User().Put(ctx, &model.User{
+					UserName: "ldapper",
+					AuthType: model.AuthTypeLDAP,
+				})).To(Succeed())
+
+				var err error
+				ldapUsr, err = ds.User().FindByUsername(ctx, "ldapper")
+				Expect(err).ToNot(HaveOccurred())
+				Expect(ldapUsr.Password).To(BeEmpty())
+			})
+
+			It("rejects 'enc:' (empty hex) as a password that decodes to the empty stored password", func() {
+				err := validateCredentials(ldapUsr, "enc:", "", "", "")
+				Expect(err).To(MatchError(model.ErrInvalidAuth))
+			})
+
+			It("rejects a token forged from the empty password: md5(salt)", func() {
+				salt := "12345"
+				forged := fmt.Sprintf("%x", md5.Sum([]byte(salt)))
+				err := validateCredentials(ldapUsr, "", forged, salt, "")
+				Expect(err).To(MatchError(model.ErrInvalidAuth))
+			})
+		})
+
 		Context("JWT based authentication", func() {
 			var usr *model.User
 			var validToken string
