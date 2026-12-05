@@ -181,7 +181,7 @@
         "clickHereForToken": "Click here to get your token",
         "selectAllLibraries": "Select all libraries",
         "adminAutoLibraries": "Admin users automatically have access to all libraries",
-        "ldapManagedAccount": "This account is managed by LDAP. Username and name are refreshed from your directory on every login. Sign in with your directory password; for Subsonic-compatible clients, generate an API key for the device under Players & API keys and use it as the password."
+        "ldapManagedAccount": "This account is managed by LDAP. Your username is your directory login; your name and email are refreshed from your directory on every login. Sign in with your directory password; for Subsonic-compatible clients, generate an API key for the device under Players & API keys and use it as the password."
       }
     },
     "player": {
