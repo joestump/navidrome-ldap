@@ -18,7 +18,6 @@ import ViewListIcon from '@material-ui/icons/ViewList'
 import { Dialogs } from '../dialogs/Dialogs'
 import { AboutDialog, QuickConnectDialog } from '../dialogs'
 import PersonalMenu from './PersonalMenu'
-import SecurityMenu from './SecurityMenu'
 import ActivityPanel from './ActivityPanel'
 import NowPlayingPanel from './NowPlayingPanel'
 import UserMenu from './UserMenu'
@@ -144,7 +143,6 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
         )}
         <Divider />
         {renderUserMenuItemLink()}
-        <SecurityMenu sidebarIsOpen={true} onClick={onClick} />
         {resources
           .filter(settingsResources)
           .map((r) => renderSettingsMenuItemLink(r))}

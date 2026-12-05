@@ -33,7 +33,6 @@ type SQLStore struct {
 	property     func() model.PropertyRepository
 	user         func() model.UserRepository
 	userProps    func() model.UserPropsRepository
-	appPassword  func() model.AppPasswordRepository
 	scrobbleBuf  func() model.ScrobbleBufferRepository
 	scrobble     func() model.ScrobbleRepository
 	plugin       func() model.PluginRepository
@@ -71,7 +70,6 @@ func newSQLStore(db sqlb.DBTX) *SQLStore {
 	s.property = sync.OnceValue(func() model.PropertyRepository { return newPropertyRepository(db) })
 	s.user = sync.OnceValue(func() model.UserRepository { return newUserRepository(db, s.property()) })
 	s.userProps = sync.OnceValue(func() model.UserPropsRepository { return newUserPropsRepository(db) })
-	s.appPassword = sync.OnceValue(func() model.AppPasswordRepository { return newAppPasswordRepository(db) })
 	s.scrobbleBuf = sync.OnceValue(func() model.ScrobbleBufferRepository { return newScrobbleBufferRepository(db, s.artist()) })
 	s.scrobble = sync.OnceValue(func() model.ScrobbleRepository { return newScrobbleRepository(db) })
 	s.plugin = sync.OnceValue(func() model.PluginRepository { return newPluginRepository(db) })
@@ -143,10 +141,6 @@ func (s *SQLStore) User() model.UserRepository {
 
 func (s *SQLStore) Transcoding() model.TranscodingRepository {
 	return s.transcoding()
-}
-
-func (s *SQLStore) AppPassword() model.AppPasswordRepository {
-	return s.appPassword()
 }
 
 func (s *SQLStore) Player() model.PlayerRepository {

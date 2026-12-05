@@ -54,7 +54,6 @@ type Repos struct {
 	Property       func(model.PropertyRepository) model.PropertyRepository
 	User           func(model.UserRepository) model.UserRepository
 	UserProps      func(model.UserPropsRepository) model.UserPropsRepository
-	AppPassword    func(model.AppPasswordRepository) model.AppPasswordRepository
 	ScrobbleBuffer func(model.ScrobbleBufferRepository) model.ScrobbleBufferRepository
 	Scrobble       func(model.ScrobbleRepository) model.ScrobbleRepository
 	Plugin         func(model.PluginRepository) model.PluginRepository
@@ -143,10 +142,6 @@ func (s *stubbed) User() model.UserRepository {
 
 func (s *stubbed) UserProps() model.UserPropsRepository {
 	return wrapRepo(s.repos.UserProps, s.DataStore.UserProps())
-}
-
-func (s *stubbed) AppPassword() model.AppPasswordRepository {
-	return wrapRepo(s.repos.AppPassword, s.DataStore.AppPassword())
 }
 
 func (s *stubbed) ScrobbleBuffer() model.ScrobbleBufferRepository {

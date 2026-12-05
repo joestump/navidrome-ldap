@@ -655,35 +655,35 @@ var _ = Describe("Auth", func() {
 		It("validateLoginLDAP returns nil if Host is not configured", func() {
 			conf.Update(func(c *conf.Options) { c.LDAP.Host = "" })
 			u, err := validateLoginLDAP(ctx, ds.User(), "user", "pass")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(u).To(BeNil())
 		})
 
 		It("validateLoginLDAP returns nil if connection fails", func() {
 			conf.Update(func(c *conf.Options) { c.LDAP.Host = "ldap://invalid-host:389" })
 			u, err := validateLoginLDAP(ctx, ds.User(), "user", "pass")
-			Expect(err).To(BeNil())
+			Expect(err).ToNot(HaveOccurred())
 			Expect(u).To(BeNil())
 		})
 
-		It("ValidateLogin proceeds to DB auth if LDAP is not configured", func() {
+		It("validateLogin proceeds to DB auth if LDAP is not configured", func() {
 			conf.Update(func(c *conf.Options) { c.LDAP.Host = "" })
 			userRepo := ds.User()
 			_ = userRepo.Put(ctx, &model.User{ID: "1", UserName: "user", NewPassword: "password", Name: "User"})
 
-			u, err := ValidateLogin(ctx, userRepo, "user", "password")
-			Expect(err).To(BeNil())
+			u, err := validateLogin(ctx, userRepo, "user", "password")
+			Expect(err).ToNot(HaveOccurred())
 			Expect(u).ToNot(BeNil())
 			Expect(u.UserName).To(Equal("user"))
 		})
 
-		It("ValidateLogin proceeds to DB auth if LDAP fails", func() {
+		It("validateLogin proceeds to DB auth if LDAP fails", func() {
 			conf.Update(func(c *conf.Options) { c.LDAP.Host = "ldap://invalid-host:389" })
 			userRepo := ds.User()
 			_ = userRepo.Put(ctx, &model.User{ID: "1", UserName: "user", NewPassword: "password", Name: "User"})
 
-			u, err := ValidateLogin(ctx, userRepo, "user", "password")
-			Expect(err).To(BeNil())
+			u, err := validateLogin(ctx, userRepo, "user", "password")
+			Expect(err).ToNot(HaveOccurred())
 			Expect(u).ToNot(BeNil())
 			Expect(u.UserName).To(Equal("user"))
 		})
@@ -699,8 +699,8 @@ var _ = Describe("Auth", func() {
 				userRepo := ds.User()
 				_ = userRepo.Put(ctx, &model.User{ID: "1", UserName: "user", NewPassword: "password", Name: "User"})
 
-				u, err := ValidateLogin(ctx, userRepo, "user", "")
-				Expect(err).To(BeNil())
+				u, err := validateLogin(ctx, userRepo, "user", "")
+				Expect(err).ToNot(HaveOccurred())
 				Expect(u).To(BeNil())
 			})
 
@@ -715,12 +715,12 @@ var _ = Describe("Auth", func() {
 				})
 				_ = userRepo.ClearPassword(ctx, "ldap-1")
 
-				u, err := ValidateLogin(ctx, userRepo, "ldapper", "")
-				Expect(err).To(BeNil())
+				u, err := validateLogin(ctx, userRepo, "ldapper", "")
+				Expect(err).ToNot(HaveOccurred())
 				Expect(u).To(BeNil())
 
-				u, err = ValidateLogin(ctx, userRepo, "ldapper", "any-non-empty-password")
-				Expect(err).To(BeNil())
+				u, err = validateLogin(ctx, userRepo, "ldapper", "any-non-empty-password")
+				Expect(err).ToNot(HaveOccurred())
 				Expect(u).To(BeNil())
 			})
 
@@ -734,8 +734,8 @@ var _ = Describe("Auth", func() {
 				})
 				_ = userRepo.ClearPassword(ctx, "stale-1")
 
-				u, err := ValidateLogin(ctx, userRepo, "staleuser", "anything")
-				Expect(err).To(BeNil())
+				u, err := validateLogin(ctx, userRepo, "staleuser", "anything")
+				Expect(err).ToNot(HaveOccurred())
 				Expect(u).To(BeNil())
 			})
 		})

@@ -141,46 +141,9 @@ func authenticate(ds model.DataStore) func(next http.Handler) http.Handler {
 			default:
 				username, _ := p.String("u")
 				pass, _ := p.String("p")
-				if strings.HasPrefix(pass, "enc:") {
-					if dec, err := hex.DecodeString(pass[4:]); err == nil {
-						pass = string(dec)
-					}
-				}
 				token, _ := p.String("t")
 				salt, _ := p.String("s")
 				jwt, _ := p.String("jwt")
-
-				// App-password fast path. When the request carries a `p` or
-				// salt+token, try matching against the user's active app
-				// passwords FIRST. This avoids hitting LDAP on every Subsonic
-				// request from a client using an app password — which is the
-				// whole point of decoupling Subsonic auth from the directory.
-				// LDAP deployments with lockout policies (AD lockoutThreshold,
-				// FreeIPA password policy) would otherwise lock the user's
-				// directory account on every legitimate app-password request.
-				//
-				// We also use this lookup to enforce the LDAP-no-direct-password
-				// policy: an LDAP-backed user MUST authenticate with an app
-				// password — their directory password is no longer accepted at
-				// /rest, even via legacy `p=` or salt+token, since it would
-				// otherwise still be checkable via the LDAP bind in
-				// `ValidateLogin` and persist the directory password problem.
-				if jwt == "" && (pass != "" || token != "") {
-					lookupUsr, appID, ok := matchAppPassword(ctx, ds, username, pass, token, salt)
-					if ok {
-						if touchErr := ds.AppPassword().Touch(ctx, appID); touchErr != nil {
-							log.Warn(ctx, "API: Failed to bump app password last_used_at", "id", appID, "username", username, touchErr)
-						}
-						ctx = request.WithUser(ctx, *lookupUsr)
-						next.ServeHTTP(w, r.WithContext(ctx))
-						return
-					}
-					if lookupUsr != nil && lookupUsr.IsLDAP() {
-						log.Warn(ctx, "API: Rejecting non-app-password Subsonic auth for LDAP user", "username", username, "remoteAddr", r.RemoteAddr)
-						sendError(w, r, newError(responses.ErrorAuthenticationFail))
-						return
-					}
-				}
 
 				// Blocked attempts get the same response as a wrong password, so they reveal nothing
 				limitKey := server.ClientIP(r) + "\x00" + strings.ToLower(username)
@@ -194,29 +157,11 @@ func authenticate(ds model.DataStore) func(next http.Handler) http.Handler {
 					return
 				}
 
-				if pass != "" {
-					// LDAP-aware credential check: an LDAP bind first, then the
-					// local-password compare with its empty-password floor.
-					// (nil, nil) means "no match" — an API key passed in the
-					// password field still gets its chance below.
-					usr, err = server.ValidateLogin(ctx, ds.User(), username, pass)
-					if err == nil && usr == nil {
-						var found *model.User
-						found, err = ds.User().FindByUsername(ctx, username)
-						if err == nil {
-							keyPlayer, err = playerFromPasswordKey(ctx, ds, found, pass)
-							if err == nil {
-								usr = found
-							}
-						}
-					}
-				} else {
-					usr, err = ds.User().FindByUsernameWithPassword(ctx, username)
-					if err == nil {
-						err = validateCredentials(usr, pass, token, salt, jwt)
-						if errors.Is(err, model.ErrInvalidAuth) && pass != "" && jwt == "" {
-							keyPlayer, err = playerFromPasswordKey(ctx, ds, usr, pass)
-						}
+				usr, err = ds.User().FindByUsernameWithPassword(ctx, username)
+				if err == nil {
+					err = validateCredentials(usr, pass, token, salt, jwt)
+					if errors.Is(err, model.ErrInvalidAuth) && pass != "" && jwt == "" {
+						keyPlayer, err = playerFromPasswordKey(ctx, ds, usr, pass)
 					}
 				}
 				invalidLogin := errors.Is(err, model.ErrNotFound) || errors.Is(err, model.ErrInvalidAuth)
@@ -352,40 +297,6 @@ func validateCredentials(user *model.User, pass, token, salt, jwt string) error 
 		return model.ErrInvalidAuth
 	}
 	return nil
-}
-
-// matchAppPassword tries to authenticate the request against the user's
-// active app passwords. Returns:
-//   - (user, appID, true)  on a match
-//   - (user, "",   false)  when the user exists but no app password matched
-//     (so the caller can decide whether to fall through or reject — the
-//     LDAP-user-must-use-app-password gate uses this case)
-//   - (nil,  "",   false)  when the user doesn't exist or lookup failed
-//
-// `pass` MUST already be the decoded plaintext (the parent `authenticate`
-// flow handles `enc:` decoding once); we do not decode again.
-func matchAppPassword(ctx context.Context, ds model.DataStore, username, pass, token, salt string) (*model.User, string, bool) {
-	if username == "" {
-		return nil, "", false
-	}
-	usr, err := ds.User().FindByUsername(ctx, username)
-	if err != nil {
-		return nil, "", false
-	}
-	active, err := ds.AppPassword().FindActiveByUser(ctx, usr.ID)
-	if err != nil {
-		log.Warn(ctx, "API: Error loading app passwords", "username", username, err)
-		return usr, "", false
-	}
-	for _, ap := range active {
-		switch {
-		case pass != "" && pass == ap.Password:
-			return usr, ap.ID, true
-		case token != "" && fmt.Sprintf("%x", md5.Sum([]byte(ap.Password+salt))) == token:
-			return usr, ap.ID, true
-		}
-	}
-	return usr, "", false
 }
 
 func getPlayer(players core.Players) func(next http.Handler) http.Handler {

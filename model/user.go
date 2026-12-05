@@ -9,7 +9,7 @@ import (
 
 // AuthType values for User.AuthType. Drives password-storage and
 // /rest-auth policy: LDAP-backed users do not have a persisted password
-// and may only authenticate to the Subsonic API via app passwords.
+// and authenticate to the Subsonic API via per-player API keys.
 const (
 	AuthTypeLocal = "local"
 	AuthTypeLDAP  = "ldap"
@@ -56,8 +56,8 @@ func (u User) HasLibraryAccess(libraryID int) bool {
 }
 
 // IsLDAP reports whether the user is authenticated against the configured
-// LDAP directory. LDAP-backed users have no persisted password and must use
-// app passwords for the Subsonic API.
+// LDAP directory. LDAP-backed users have no persisted password; their API
+// clients authenticate with per-player API keys.
 func (u User) IsLDAP() bool {
 	return u.AuthType == AuthTypeLDAP
 }

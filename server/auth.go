@@ -47,7 +47,7 @@ func login(ds model.DataStore) func(w http.ResponseWriter, r *http.Request) {
 }
 
 func doLogin(ds model.DataStore, username string, password string, w http.ResponseWriter, r *http.Request) {
-	user, err := ValidateLogin(r.Context(), ds.User(), username, password)
+	user, err := validateLogin(r.Context(), ds.User(), username, password)
 	if err != nil {
 		_ = rest.RespondWithError(w, http.StatusInternalServerError, "Unknown error authentication user. Please try again")
 		return
@@ -138,7 +138,7 @@ func createAdmin(ds model.DataStore) func(w http.ResponseWriter, r *http.Request
 	}
 }
 
-func ValidateLogin(ctx context.Context, userRepo model.UserRepository, userName, password string) (*model.User, error) {
+func validateLogin(ctx context.Context, userRepo model.UserRepository, userName, password string) (*model.User, error) {
 	// Empty passwords never authenticate. LDAP-backed users have an empty
 	// `password` column (cleared by ClearPassword on every login), so an
 	// empty submitted password would otherwise match the empty stored one
@@ -240,9 +240,8 @@ func validateLoginLDAP(ctx context.Context, userRepo model.UserRepository, userN
 
 	// User authenticated. Sync the directory-sourced attributes to the
 	// local DB but DO NOT persist the directory password. LDAP-backed users
-	// authenticate against the directory on every web login; for the
-	// Subsonic API they must use an app password (which is independent and
-	// revocable).
+	// authenticate against the directory on every web login; Subsonic API
+	// clients authenticate with a per-player API key instead.
 	u, err := userRepo.FindByUsername(ctx, userName)
 	if errors.Is(err, model.ErrNotFound) {
 		u = &model.User{UserName: userName}
