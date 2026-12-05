@@ -254,6 +254,20 @@ var _ = Describe("UserRepository", func() {
 			Expect(err).ToNot(HaveOccurred())
 			Expect(got.AuthType).To(Equal(model.AuthTypeLDAP))
 		})
+
+		It("rejects setting a local password on an LDAP-backed user", func() {
+			err := repo.Update(adminCtx, "ldap-update-1", model.User{
+				ID:          "ldap-update-1",
+				UserName:    "ldap-update-user",
+				Name:        "LDAP Update",
+				NewPassword: "sneaky-local-password",
+			})
+			Expect(err).To(HaveOccurred())
+
+			after, err := repo.FindByUsernameWithPassword(adminCtx, "ldap-update-user")
+			Expect(err).ToNot(HaveOccurred())
+			Expect(after.Password).To(BeEmpty())
+		})
 	})
 
 	Describe("ClearPassword", func() {

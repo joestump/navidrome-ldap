@@ -173,7 +173,8 @@
       },
       "validation": {
         "librariesRequired": "At least one library must be selected for non-admin users",
-        "invalidScrobbleFilter": "Must be valid smart playlist rules. Limit, offset and refresh delay are not supported."
+        "invalidScrobbleFilter": "Must be valid smart playlist rules. Limit, offset and refresh delay are not supported.",
+        "ldapPasswordImmutable": "This account signs in with its directory password; a local password cannot be set here."
       },
       "message": {
         "listenBrainzToken": "Enter your ListenBrainz user token.",
